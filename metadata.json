@@ -1,0 +1,6 @@
+{
+  "name": "Vitsilia Gasy",
+  "description": "Lalao nentim-paharazana malagasy 2D: mihazakazaka, misoroka ary mifaninana an-tsaha na an-tanàna miaraka amin'ny Boka na tsia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
