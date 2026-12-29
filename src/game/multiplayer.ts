@@ -6,6 +6,7 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export interface RoomPlayerInfo {
   id: string;
+  slot: number;
   name: string;
   role: PlayerRole;
   isHost: boolean;
@@ -96,7 +97,19 @@ export function isValidRoomCode(code: string): boolean {
   return /^[A-HJ-NP-Z2-9]{5}$/.test(code);
 }
 
-export function sanitizePlayerName(raw: unknown, fallback = 'Mpilalao'): string {
+export function formatPlayerLabel(slot: number): string {
+  return `P${Math.max(1, Math.min(MAX_ONLINE_PLAYERS, Math.floor(slot)))}`;
+}
+
+export function allocatePlayerSlot(usedSlots: Iterable<number>): number {
+  const used = new Set(usedSlots);
+  for (let s = 1; s <= MAX_ONLINE_PLAYERS; s++) {
+    if (!used.has(s)) return s;
+  }
+  return MAX_ONLINE_PLAYERS;
+}
+
+export function sanitizePlayerName(raw: unknown, fallback = 'P1'): string {
   const cleaned = String(raw ?? '')
     .replace(/[\u0000-\u001f\u007f<>]/g, '')
     .replace(/\s+/g, ' ')

@@ -372,12 +372,10 @@ export class VitsiliaEngine {
     this.runners = frame.runners.map((r) => ({
       ...r,
       isPlayer: r.ownerId === myId,
-      name: r.ownerId === myId ? 'IANAO' : r.name,
     }));
     this.bokas = frame.bokas.map((b) => ({
       ...b,
       isPlayer: b.ownerId === myId,
-      name: b.ownerId === myId ? 'IANAO' : b.name,
     }));
     this.timeLeft = frame.timeLeft;
     this.score = amBoka ? frame.scoreBoka : frame.scoreEnjehana;
@@ -985,6 +983,7 @@ export class VitsiliaEngine {
       terrain: this.config.terrain,
       lang: this.lang,
       role: this.config.role,
+      playMode: this.onlineActive ? 'online' : this.config.playMode,
       runners: this.runners,
       bokas: this.bokas,
       particles: this.particles,

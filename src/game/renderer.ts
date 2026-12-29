@@ -6,6 +6,7 @@ import {
   GameOutcome,
   Language,
   PlayerRole,
+  PlayMode,
   RunnerEntity,
   TerrainTheme,
 } from './types';
@@ -32,6 +33,7 @@ export interface RenderState {
   terrain: TerrainTheme;
   lang: Language;
   role: PlayerRole;
+  playMode?: PlayMode;
   runners: RunnerEntity[];
   bokas: BokaEntity[];
   particles: Particle[];
@@ -1049,13 +1051,13 @@ function drawPerson(
     const ty = opts.isBoka ? -44 : -36;
     ctx.font = '800 10px "Bricolage Grotesque", sans-serif';
     const tw = ctx.measureText(opts.tag).width + 12;
-    ctx.fillStyle = opts.isPlayer ? '#F2C12E' : opts.isBoka ? '#D93829' : '#F2C12E';
-    ctx.strokeStyle = opts.isPlayer ? INK : opts.isBoka ? '#FFF8EB' : INK;
+    ctx.fillStyle = opts.isPlayer ? '#F2C12E' : opts.isBoka ? '#D93829' : '#2B6EA6';
+    ctx.strokeStyle = opts.isPlayer ? INK : '#FFF8EB';
     ctx.lineWidth = 1.8;
     drawRoundedRect(ctx, -tw / 2, ty - 8, tw, 15, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = opts.isPlayer ? INK : opts.isBoka ? '#FFF8EB' : INK;
+    ctx.fillStyle = opts.isPlayer ? INK : '#FFF8EB';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(opts.tag, 0, ty);
@@ -1108,12 +1110,16 @@ export function renderGame(
   const isVictory = state.outcome === 'win';
   const isFail = state.outcome !== null && state.outcome !== 'win';
 
+  const isMultiplayer = state.playMode === 'local' || state.playMode === 'online';
+
   for (const r of state.runners) {
     const celebrate = isVictory && state.role === 'enjehana' && r.safe;
     const droop = isFail && state.role === 'enjehana';
+    const isHuman = isMultiplayer && (r.isPlayer || Boolean(r.ownerId));
+    const tag = isMultiplayer ? (isHuman ? r.name : undefined) : r.isPlayer ? t.playerTag : undefined;
     drawList.push({
       y: r.y,
-      priority: r.isPlayer ? 2 : 0,
+      priority: r.isPlayer ? 2 : isHuman ? 1 : 0,
       draw: () =>
         drawPerson(ctx, r.x, r.y + (celebrate ? -Math.abs(Math.sin(elapsed * 8 + r.animPhase)) * 10 : droop ? 2 : 0), {
           isBoka: false,
@@ -1121,7 +1127,7 @@ export function renderGame(
           gender: r.gender,
           skinTone: r.skinTone,
           jerseyColor: r.caught ? '#7B7470' : r.jerseyColor,
-          tag: r.isPlayer ? t.playerTag : undefined,
+          tag,
           moving: celebrate || (!r.caught && Math.hypot(r.vx, r.vy) > 12),
           phase: celebrate ? elapsed * 1.4 + r.animPhase : r.animPhase,
           stumbling: (!r.caught && r.stumbleTimer > 0) || (droop && state.endAnimTimer < 0.75),
@@ -1133,6 +1139,8 @@ export function renderGame(
   for (const b of state.bokas) {
     const celebrate = isVictory && state.role === 'boka';
     const droop = isFail && state.role === 'boka';
+    const isHuman = isMultiplayer && (b.isPlayer || Boolean(b.ownerId));
+    const tag = isMultiplayer ? (isHuman ? b.name : t.bokaTag) : b.isPlayer ? t.playerTag : t.bokaTag;
     drawList.push({
       y: b.y,
       priority: b.isPlayer ? 2 : 1,
@@ -1143,7 +1151,7 @@ export function renderGame(
           gender: b.gender,
           skinTone: b.skinTone,
           jerseyColor: '#D93829',
-          tag: b.isPlayer ? t.playerTag : t.bokaTag,
+          tag,
           moving: celebrate || Math.abs(b.speedAlongLine) > 8,
           phase: celebrate ? elapsed * 1.4 + b.animPhase : b.animPhase,
           stumbling: droop && state.endAnimTimer < 0.75,

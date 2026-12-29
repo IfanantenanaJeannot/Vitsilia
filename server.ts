@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
+  allocatePlayerSlot,
   clampAxis,
   ClientWsMessage,
+  formatPlayerLabel,
   isValidCases,
   isValidDifficulty,
   isValidRole,
@@ -79,6 +81,7 @@ interface ConnectedClient {
 
 interface RoomMember {
   id: string;
+  slot: number;
   name: string;
   role: PlayerRole;
   connected: boolean;
@@ -142,12 +145,14 @@ function serializeRoom(room: GameRoom): RoomStatePayload {
   for (const m of room.members.values()) {
     players.push({
       id: m.id,
+      slot: m.slot,
       name: m.name,
       role: m.role,
       isHost: m.id === room.hostId,
       connected: m.connected,
     });
   }
+  players.sort((a, b) => a.slot - b.slot);
   return {
     code: room.code,
     hostId: room.hostId,
@@ -197,7 +202,11 @@ function buildMatchForRoom(room: GameRoom): ActiveMatchState {
     const ry = layout.playY + layout.playH * frac;
     runners.push({
       id: human ? `runner_${human.id}` : `runner_ai_${i}`,
-      name: human ? human.name : i % 2 === 1 ? MALAGASY_GIRLS[i % MALAGASY_GIRLS.length] : MALAGASY_BOYS[i % MALAGASY_BOYS.length],
+      name: human
+        ? formatPlayerLabel(human.slot)
+        : i % 2 === 1
+          ? MALAGASY_GIRLS[i % MALAGASY_GIRLS.length]
+          : MALAGASY_BOYS[i % MALAGASY_BOYS.length],
       gender: i % 2 === 1 ? 'girl' : 'boy',
       isPlayer: Boolean(human),
       ownerId: human?.id,
@@ -229,7 +238,7 @@ function buildMatchForRoom(room: GameRoom): ActiveMatchState {
       const startAlong = spineBounds.min + (spineBounds.max - spineBounds.min) * 0.5;
       bokas.push({
         id: human ? `boka_${human.id}` : `boka_ai_${i}`,
-        name: human ? human.name : MALAGASY_BOYS[2 % MALAGASY_BOYS.length],
+        name: human ? formatPlayerLabel(human.slot) : MALAGASY_BOYS[2 % MALAGASY_BOYS.length],
         gender: 'boy',
         isPlayer: Boolean(human),
         ownerId: human?.id,
@@ -257,7 +266,11 @@ function buildMatchForRoom(room: GameRoom): ActiveMatchState {
     const along = crossBounds.min + (crossBounds.max - crossBounds.min) * frac;
     bokas.push({
       id: human ? `boka_${human.id}` : `boka_ai_${i}`,
-      name: human ? human.name : i % 2 === 0 ? MALAGASY_BOYS[(i + 2) % MALAGASY_BOYS.length] : MALAGASY_GIRLS[(i + 2) % MALAGASY_GIRLS.length],
+      name: human
+        ? formatPlayerLabel(human.slot)
+        : i % 2 === 0
+          ? MALAGASY_BOYS[(i + 2) % MALAGASY_BOYS.length]
+          : MALAGASY_GIRLS[(i + 2) % MALAGASY_GIRLS.length],
       gender: i % 2 === 0 ? 'boy' : 'girl',
       isPlayer: Boolean(human),
       ownerId: human?.id,
@@ -528,7 +541,7 @@ function handleMessage(client: ConnectedClient, rawData: string): void {
       const difficulty: Difficulty = isValidDifficulty(msg.difficulty) ? msg.difficulty : 'antonony';
       const cases: CaseCount = isValidCases(msg.cases) ? msg.cases : 4;
       const role: PlayerRole = isValidRole(msg.role) ? msg.role : 'enjehana';
-      const name = sanitizePlayerName(msg.name, 'Mpilalao 1');
+      const name = sanitizePlayerName(msg.name, formatPlayerLabel(1));
 
       client.name = name;
       client.role = role;
@@ -539,7 +552,7 @@ function handleMessage(client: ConnectedClient, rawData: string): void {
         terrain,
         difficulty,
         cases,
-        members: new Map([[client.id, { id: client.id, name, role, connected: true }]]),
+        members: new Map([[client.id, { id: client.id, slot: 1, name, role, connected: true }]]),
         match: null,
         createdAt: Date.now(),
       };
@@ -570,7 +583,8 @@ function handleMessage(client: ConnectedClient, rawData: string): void {
       }
 
       leaveCurrentRoom(client);
-      const name = sanitizePlayerName(msg.name, `Mpilalao ${room.members.size + 1}`);
+      const slot = allocatePlayerSlot([...room.members.values()].map((m) => m.slot));
+      const name = sanitizePlayerName(msg.name, formatPlayerLabel(slot));
       let role: PlayerRole = isValidRole(msg.role) ? msg.role : 'enjehana';
       // Gently auto-balance if one team already has 3+ players
       const bokaCount = [...room.members.values()].filter((m) => m.role === 'boka').length;
@@ -581,7 +595,7 @@ function handleMessage(client: ConnectedClient, rawData: string): void {
 
       client.name = name;
       client.role = role;
-      room.members.set(client.id, { id: client.id, name, role, connected: true });
+      room.members.set(client.id, { id: client.id, slot, name, role, connected: true });
       client.roomCode = code;
       sendJson(client.ws, { type: 'room_joined', clientId: client.id, room: serializeRoom(room) });
       broadcastRoomState(room);

@@ -26,6 +26,8 @@ export interface Translations {
   casesLabel: string;
   teamLabel: string;
   startBtn: string;
+  setupTitle: string;
+  backBtn: string;
   rulesBtn: string;
   closeBtn: string;
   controlHintEnjehana: string;
@@ -134,6 +136,8 @@ const MG: Translations = {
   casesLabel: 'Efajoro',
   teamLabel: 'Isan’ny ekipa',
   startBtn: 'Manomboka',
+  setupTitle: 'Fandrindrana ny lalao',
+  backBtn: 'Hiverina',
   rulesBtn: 'Fitsipika',
   closeBtn: 'Hikatona',
   controlHintEnjehana: 'WASD / Zana-tsipìka · Space: Hialàna · Esc: Mijanona',
@@ -190,7 +194,7 @@ const MG: Translations = {
     'Fanamarihana: eto amin’ity lalao ity, ny « Boka » dia anjara asan’ny mpanenjika eo amin’ny tsipika fotsiny, fa tsy fanaratsiana.',
   onlineTitle: 'Lalao an-tserasera',
   onlineNameLabel: 'Anaranao',
-  onlineNamePlaceholder: 'Ohatra: Lova',
+  onlineNamePlaceholder: 'Ohatra: P1',
   onlineCreateBtn: 'Hamorona efitrano',
   onlineJoinBtn: 'Hiditra',
   onlineCodePlaceholder: 'Kaody 5',
@@ -235,11 +239,13 @@ const FR: Translations = {
   modeSolo: 'Solo',
   modeLocal: '2J Local',
   modeOnline: 'En ligne',
-  localControlsHint: 'J1 Enjehana : WASD + Espace · J2 Boka : Flèches + Entrée',
+  localControlsHint: 'P1 Enjehana : WASD + Espace · P2 Boka : Flèches + Entrée',
   openLobbyBtn: 'Salon',
   casesLabel: 'Cases',
   teamLabel: 'Joueurs / équipe',
   startBtn: 'Commencer',
+  setupTitle: 'Réglages de la partie',
+  backBtn: 'Retour',
   rulesBtn: 'Règles',
   closeBtn: 'Fermer',
   controlHintEnjehana: 'WASD / Flèches · Espace : Hialàna · Esc : Pause',
@@ -296,7 +302,7 @@ const FR: Translations = {
     'Note : dans ce jeu, « Boka » désigne uniquement le rôle ludique du défenseur qui garde les lignes.',
   onlineTitle: 'Multijoueur en ligne',
   onlineNameLabel: 'Votre pseudo',
-  onlineNamePlaceholder: 'Ex : Lova',
+  onlineNamePlaceholder: 'Ex : P1',
   onlineCreateBtn: 'Créer une salle',
   onlineJoinBtn: 'Rejoindre',
   onlineCodePlaceholder: 'Code 5',
@@ -317,8 +323,8 @@ const FR: Translations = {
   onlineErrInGame: 'Une partie est déjà en cours.',
   onlineErrGeneric: 'Erreur de connexion au serveur.',
   onlineConnecting: 'Connexion...',
-  localWinEnjehana: 'Victoire des Enjehana (J1) !',
-  localWinBoka: 'Victoire des Boka (J2) !',
+  localWinEnjehana: 'Victoire des Enjehana (P1) !',
+  localWinBoka: 'Victoire des Boka (P2) !',
 };
 
 export function getText(lang: Language): Translations {

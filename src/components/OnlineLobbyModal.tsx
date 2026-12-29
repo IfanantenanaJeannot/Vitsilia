@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Copy, Crown, Link2, LogOut, Play, Users, Wifi, X } from 'lucide-react';
-import { MAX_ONLINE_PLAYERS, normalizeRoomCode, RoomStatePayload } from '../game/multiplayer';
+import { formatPlayerLabel, MAX_ONLINE_PLAYERS, normalizeRoomCode, RoomStatePayload } from '../game/multiplayer';
 import { CaseCount, Difficulty, Language, PlayerRole, TerrainTheme } from '../game/types';
 import { getText } from '../game/i18n';
 
@@ -77,7 +77,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
 
   const handleCreate = () => {
     onCreateRoom({
-      name: name.trim() || 'Mpilalao',
+      name: name.trim(),
       terrain: defaultTerrain,
       difficulty: defaultDifficulty,
       cases: defaultCases,
@@ -90,7 +90,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
     const cleaned = normalizeRoomCode(joinCode);
     onJoinRoom({
       code: cleaned,
-      name: name.trim() || 'Mpilalao',
+      name: name.trim(),
       role: defaultRole,
     });
   };
@@ -278,27 +278,34 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {room.players.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white border-2 border-[#241913]"
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {p.isHost && <Crown className="w-3.5 h-3.5 text-[#D9A21B] shrink-0" aria-label={t.onlineHostBadge} />}
-                        <span className="font-display font-bold text-xs sm:text-sm text-[#241913] truncate">
-                          {p.name}
-                          {p.id === clientId ? ' ★' : ''}
+                  {room.players.map((p, idx) => {
+                    const slotLabel = formatPlayerLabel(p.slot || idx + 1);
+                    const hasCustomName = p.name && p.name.toUpperCase() !== slotLabel;
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white border-2 border-[#241913]"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {p.isHost && <Crown className="w-3.5 h-3.5 text-[#D9A21B] shrink-0" aria-label={t.onlineHostBadge} />}
+                          <span className="px-1.5 py-0.5 rounded bg-[#241913] text-[#F2C12E] font-display font-extrabold text-[10px] leading-none shrink-0">
+                            {slotLabel}
+                          </span>
+                          <span className="font-display font-bold text-xs sm:text-sm text-[#241913] truncate">
+                            {hasCustomName ? p.name : ''}
+                            {p.id === clientId ? (hasCustomName ? ' ★' : '★') : ''}
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-md border border-[#241913] text-[10px] font-display font-extrabold shrink-0 ${
+                            p.role === 'boka' ? 'bg-[#D93829] text-[#FFF8EB]' : 'bg-[#2B6EA6] text-[#FFF8EB]'
+                          }`}
+                        >
+                          {p.role === 'boka' ? t.roleBoka : t.roleEnjehana}
                         </span>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-md border border-[#241913] text-[10px] font-display font-extrabold shrink-0 ${
-                          p.role === 'boka' ? 'bg-[#D93829] text-[#FFF8EB]' : 'bg-[#2B6EA6] text-[#FFF8EB]'
-                        }`}
-                      >
-                        {p.role === 'boka' ? t.roleBoka : t.roleEnjehana}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

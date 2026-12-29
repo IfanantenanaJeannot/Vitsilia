@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  allocatePlayerSlot,
   clampAxis,
+  formatPlayerLabel,
   isValidCases,
   isValidDifficulty,
   isValidRole,
@@ -37,4 +39,15 @@ test('multiplayer input sanitizers strip control chars, tags, and invalid axes',
   assert.equal(isValidCases(4), true);
   assert.equal(isValidCases(6), true);
   assert.equal(isValidCases(5), false);
+});
+
+test('multiplayer slots assign P1..P6 using lowest free slot', () => {
+  assert.equal(formatPlayerLabel(1), 'P1');
+  assert.equal(formatPlayerLabel(6), 'P6');
+  assert.equal(formatPlayerLabel(9), 'P6');
+  assert.equal(formatPlayerLabel(0), 'P1');
+  assert.equal(allocatePlayerSlot([]), 1);
+  assert.equal(allocatePlayerSlot([1, 2]), 3);
+  assert.equal(allocatePlayerSlot([1, 3, 4]), 2);
+  assert.equal(allocatePlayerSlot([1, 2, 3, 4, 5]), 6);
 });

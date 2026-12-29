@@ -1,6 +1,6 @@
 import React from 'react';
 import { BookOpen, Globe, Music, Play, User, Users, Volume2, VolumeX, Wifi } from 'lucide-react';
-import { CaseCount, Difficulty, GameConfig, Language, PlayerRole, PlayMode, TeamSize, TerrainTheme } from '../game/types';
+import { GameConfig, Language, PlayerRole, PlayMode, TerrainTheme } from '../game/types';
 import { getText } from '../game/i18n';
 import heroLandscape from '../assets/images/vitsilia_hero_landscape_1798440396870.jpg';
 import heroPortrait from '../assets/images/vitsilia_hero_portrait_1798440396179.jpg';
@@ -35,9 +35,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const setTerrain = (terrain: TerrainTheme) => onChangeConfig({ ...config, terrain });
   const setRole = (role: PlayerRole) => onChangeConfig({ ...config, role });
   const setPlayMode = (playMode: PlayMode) => onChangeConfig({ ...config, playMode });
-  const setDifficulty = (difficulty: Difficulty) => onChangeConfig({ ...config, difficulty });
-  const setCases = (cases: CaseCount) => onChangeConfig({ ...config, cases });
-  const setTeamSize = (teamSize: TeamSize) => onChangeConfig({ ...config, teamSize });
 
   return (
     <div
@@ -293,75 +290,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </button>
                 </div>
               )}
-            </div>
-
-            {/* Settings row: Cases + Team size + Difficulty */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#3D2B1F]">
-              <div className="flex items-center justify-between md:justify-start gap-2 sm:gap-3">
-                <div className="flex items-center gap-1">
-                  <span className="whitespace-nowrap">{t.casesLabel}</span>
-                  {([4, 6] as CaseCount[]).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCases(c)}
-                      aria-pressed={config.cases === c}
-                      className={`w-8 h-8 sm:w-9 sm:h-8 rounded-lg border-2 border-[#241913] font-display tabular-nums cursor-pointer ${
-                        config.cases === c ? 'bg-[#241913] text-[#FFF8EB]' : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#E8D2AB]'
-                      }`}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <span className="whitespace-nowrap">{t.teamLabel}</span>
-                  {([2, 3, 4, 5] as TeamSize[]).map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => setTeamSize(sz)}
-                      aria-label={`${t.teamLabel} ${sz}`}
-                      aria-pressed={config.teamSize === sz}
-                      className={`w-7 h-8 sm:w-8 sm:h-8 rounded-lg border-2 border-[#241913] font-display tabular-nums cursor-pointer ${
-                        config.teamSize === sz ? 'bg-[#241913] text-[#FFF8EB]' : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#E8D2AB]'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 w-full md:w-auto">
-                <span className="whitespace-nowrap shrink-0">{t.diffLabel}</span>
-                <div className="grid grid-cols-3 gap-1 flex-1 md:flex-none md:min-w-[270px]">
-                  {(
-                    [
-                      { id: 'mora', label: t.diffMora, activeClass: 'bg-[#4F9A3D] text-[#FFF8EB]' },
-                      { id: 'antonony', label: t.diffAntonony, activeClass: 'bg-[#F2C12E] text-[#241913]' },
-                      { id: 'sarotra', label: t.diffSarotra, activeClass: 'bg-[#D93829] text-[#FFF8EB]' },
-                    ] as const
-                  ).map((d) => {
-                    const active = config.difficulty === d.id;
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        data-difficulty={d.id}
-                        onClick={() => setDifficulty(d.id)}
-                        aria-pressed={active}
-                        className={`h-8 px-2 rounded-lg border-2 border-[#241913] font-display font-bold text-xs whitespace-nowrap cursor-pointer transition-colors ${
-                          active ? `${d.activeClass} shadow-[0_2px_0_#241913]` : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#E8D2AB]'
-                        }`}
-                      >
-                        {d.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
 
             {/* Action buttons: Start (or Room Lobby for Online) & Rules */}

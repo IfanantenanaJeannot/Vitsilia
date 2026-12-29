@@ -10,6 +10,7 @@ import { GameHud } from './components/GameHud';
 import { TouchControls } from './components/TouchControls';
 import { RulesModal } from './components/RulesModal';
 import { OnlineLobbyModal } from './components/OnlineLobbyModal';
+import { GameSetupModal } from './components/GameSetupModal';
 import { GameOverModal, PauseModal } from './components/StatusModals';
 
 const PREFS_KEY = 'vitsilia_gasy_prefs';
@@ -82,6 +83,7 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [musicEnabled, setMusicEnabled] = useState<boolean>(loadMusicEnabled);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
 
   // Online multiplayer lobby state
   const [lobbyOpen, setLobbyOpen] = useState(Boolean(initialUrlRoom));
@@ -243,14 +245,29 @@ export default function App() {
   const handleStart = useCallback(() => {
     setRulesOpen(false);
     soundRef.current?.unlock();
+    soundRef.current?.playClick();
     if (config.playMode === 'online') {
+      setSetupOpen(false);
       setOnlineError(null);
       setLobbyOpen(true);
       onlineRef.current?.connect();
       return;
     }
-    engineRef.current?.startNewGame();
+    setSetupOpen(true);
   }, [config.playMode]);
+
+  const handleConfirmStart = useCallback(() => {
+    setSetupOpen(false);
+    setRulesOpen(false);
+    soundRef.current?.unlock();
+    engineRef.current?.startNewGame();
+  }, []);
+
+  const handleRestartMatch = useCallback(() => {
+    setRulesOpen(false);
+    soundRef.current?.unlock();
+    engineRef.current?.startNewGame();
+  }, []);
 
   const handlePause = useCallback(() => {
     engineRef.current?.pauseGame();
@@ -270,6 +287,7 @@ export default function App() {
 
   const handleMenu = useCallback(() => {
     setRulesOpen(false);
+    setSetupOpen(false);
     if (snapshot.playMode === 'online') {
       handleLeaveOnline();
       return;
@@ -357,7 +375,7 @@ export default function App() {
           onToggleMusic={handleToggleMusic}
           onOpenRules={handleOpenRules}
           onPause={handlePause}
-          onRestart={handleStart}
+          onRestart={handleRestartMatch}
           onLeaveOnline={handleLeaveOnline}
         />
       )}
@@ -377,12 +395,24 @@ export default function App() {
       )}
 
       {snapshot.screen === 'paused' && !rulesOpen && (
-        <PauseModal lang={lang} onResume={handleResume} onRestart={handleStart} onMenu={handleMenu} />
+        <PauseModal lang={lang} onResume={handleResume} onRestart={handleRestartMatch} onMenu={handleMenu} />
       )}
 
       {snapshot.screen === 'gameover' && (
         <GameOverModal snapshot={snapshot} lang={lang} onPlayAgain={handlePlayAgain} onMenu={handleMenu} />
       )}
+
+      <GameSetupModal
+        open={setupOpen && isTitle}
+        config={config}
+        lang={lang}
+        onChangeConfig={setConfig}
+        onConfirmStart={handleConfirmStart}
+        onClose={() => {
+          soundRef.current?.playClick();
+          setSetupOpen(false);
+        }}
+      />
 
       <OnlineLobbyModal
         open={lobbyOpen && isTitle}
