@@ -1,6 +1,6 @@
 import React from 'react';
-import { BookOpen, Globe, Play, Volume2, VolumeX } from 'lucide-react';
-import { CaseCount, Difficulty, GameConfig, Language, PlayerRole, TeamSize, TerrainTheme } from '../game/types';
+import { BookOpen, Globe, Music, Play, User, Users, Volume2, VolumeX, Wifi } from 'lucide-react';
+import { CaseCount, Difficulty, GameConfig, Language, PlayerRole, PlayMode, TeamSize, TerrainTheme } from '../game/types';
 import { getText } from '../game/i18n';
 import heroLandscape from '../assets/images/vitsilia_hero_landscape_1798440396870.jpg';
 import heroPortrait from '../assets/images/vitsilia_hero_portrait_1798440396179.jpg';
@@ -9,27 +9,32 @@ interface TitleScreenProps {
   config: GameConfig;
   lang: Language;
   muted: boolean;
+  musicEnabled: boolean;
   onChangeConfig: (next: GameConfig) => void;
   onStart: () => void;
   onOpenRules: () => void;
   onToggleLang: () => void;
   onToggleMute: () => void;
+  onToggleMusic: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   config,
   lang,
   muted,
+  musicEnabled,
   onChangeConfig,
   onStart,
   onOpenRules,
   onToggleLang,
   onToggleMute,
+  onToggleMusic,
 }) => {
   const t = getText(lang);
 
   const setTerrain = (terrain: TerrainTheme) => onChangeConfig({ ...config, terrain });
   const setRole = (role: PlayerRole) => onChangeConfig({ ...config, role });
+  const setPlayMode = (playMode: PlayMode) => onChangeConfig({ ...config, playMode });
   const setDifficulty = (difficulty: Difficulty) => onChangeConfig({ ...config, difficulty });
   const setCases = (cases: CaseCount) => onChangeConfig({ ...config, cases });
   const setTeamSize = (teamSize: TeamSize) => onChangeConfig({ ...config, teamSize });
@@ -60,14 +65,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         aria-hidden="true"
       />
 
-      {/* Top row: Title Emblem + FR/MG & Mute */}
-      <div className="relative flex items-start justify-between w-full p-3 sm:p-5 pointer-events-none">
-        <div className="w-10 sm:w-28" aria-hidden="true" />
+      {/* Top row: Title Emblem + FR/MG, Music & Mute */}
+      <div className="relative flex items-center sm:items-start justify-between gap-2 w-full p-2.5 sm:p-5 pointer-events-none">
+        <div className="hidden sm:block sm:w-28" aria-hidden="true" />
 
-        <div className="flex flex-col items-center pointer-events-none drop-shadow-[0_6px_12px_rgba(36,25,19,0.24)]">
+        <div className="flex flex-col items-start sm:items-center pointer-events-none min-w-0 drop-shadow-[0_6px_12px_rgba(36,25,19,0.24)]">
           <svg
             viewBox="0 0 420 108"
-            className="w-[238px] sm:w-[348px] md:w-[392px] h-auto"
+            className="w-[186px] min-[400px]:w-[205px] sm:w-[348px] md:w-[392px] h-auto max-w-full"
             role="img"
             aria-label={t.title}
           >
@@ -105,15 +110,34 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </svg>
         </div>
 
-        <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 pointer-events-auto shrink-0">
           <button
             type="button"
             onClick={onToggleLang}
             aria-label={t.langToggleAria}
-            className="h-10 sm:h-11 px-2.5 sm:px-3 rounded-xl bg-[#FFF8EB]/95 text-[#241913] border-[2.5px] border-[#241913] shadow-[0_3px_0_#241913] active:translate-y-[2px] active:shadow-[0_1px_0_#241913] font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-9 sm:h-11 px-2 sm:px-3 rounded-xl bg-[#FFF8EB]/95 text-[#241913] border-[2.5px] border-[#241913] shadow-[0_3px_0_#241913] active:translate-y-[2px] active:shadow-[0_1px_0_#241913] font-display font-bold text-xs sm:text-sm flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Globe className="w-4 h-4" />
+            <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>{t.langToggle}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="music-toggle"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleMusic();
+            }}
+            aria-label={musicEnabled ? t.musicOffAria : t.musicOnAria}
+            aria-pressed={musicEnabled}
+            tabIndex={-1}
+            className={`relative h-9 w-9 sm:h-11 sm:w-11 rounded-xl border-[2.5px] border-[#241913] shadow-[0_3px_0_#241913] active:translate-y-[2px] active:shadow-[0_1px_0_#241913] flex items-center justify-center cursor-pointer transition-colors ${
+              musicEnabled && !muted ? 'bg-[#F2C12E] text-[#241913]' : 'bg-[#FFF8EB]/95 text-[#6E4F3A]'
+            }`}
+          >
+            <Music className="w-4 h-4 sm:w-5 sm:h-5" />
+            {!musicEnabled && (
+              <span className="absolute w-5 sm:w-6 h-[2.5px] bg-[#D93829] rotate-45 rounded-full" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -123,9 +147,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             }}
             aria-label={muted ? t.unmuteAria : t.muteAria}
             tabIndex={-1}
-            className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-[#FFF8EB]/95 text-[#241913] border-[2.5px] border-[#241913] shadow-[0_3px_0_#241913] active:translate-y-[2px] active:shadow-[0_1px_0_#241913] flex items-center justify-center cursor-pointer"
+            className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-[#FFF8EB]/95 text-[#241913] border-[2.5px] border-[#241913] shadow-[0_3px_0_#241913] active:translate-y-[2px] active:shadow-[0_1px_0_#241913] flex items-center justify-center cursor-pointer"
           >
-            {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            {muted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />}
           </button>
         </div>
       </div>
@@ -135,9 +159,39 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="w-full rounded-2xl bg-[#FFF8EB]/93 backdrop-blur-[3px] border-[3px] border-[#241913] shadow-[0_6px_0_#241913] overflow-hidden">
           <div className="h-2 w-full lamba-stripe" aria-hidden="true" />
 
-          <div className="p-2.5 sm:p-3.5 flex flex-col gap-2.5">
+          <div className="p-2 sm:p-3 flex flex-col gap-2">
+            {/* Compact Play Mode Bar: Solo / 2J Local / En ligne (max 6) */}
+            <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+              {(
+                [
+                  { id: 'solo', label: t.modeSolo, Icon: User },
+                  { id: 'local', label: t.modeLocal, Icon: Users },
+                  { id: 'online', label: t.modeOnline, Icon: Wifi },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const active = config.playMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-playmode={id}
+                    onClick={() => setPlayMode(id)}
+                    aria-pressed={active}
+                    className={`h-8 sm:h-9 px-1.5 sm:px-2 rounded-lg border-2 border-[#241913] font-display font-bold text-[11px] min-[420px]:text-xs sm:text-sm flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#241913] text-[#F2C12E] shadow-[0_2px_0_#241913]'
+                        : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#E8D2AB]'
+                    }`}
+                  >
+                    <Icon className="hidden min-[420px]:block w-3.5 h-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Desktop wide row: Terrain + Role side-by-side so panel stays super low and reveals the kids! */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 sm:gap-2">
               {/* Terrain: An-tsaha / An-tanana */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -182,51 +236,63 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </button>
               </div>
 
-              {/* Role Choice: Enjehana / Boka */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  data-role="enjehana"
-                  onClick={() => setRole('enjehana')}
-                  aria-pressed={config.role === 'enjehana'}
-                  className={`min-h-[46px] sm:min-h-[50px] px-2.5 py-1.5 rounded-xl border-[2.5px] border-[#241913] text-left cursor-pointer flex items-center gap-2 transition-colors ${
-                    config.role === 'enjehana'
-                      ? 'bg-[#2B6EA6] text-[#FFF8EB] shadow-[0_3px_0_#241913]'
-                      : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#EED9B5]'
-                  }`}
-                >
-                  <svg viewBox="0 0 28 28" className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" aria-hidden="true">
-                    <circle cx="15" cy="7" r="3.6" fill="#FFE26A" stroke="#241913" strokeWidth="1.6" />
-                    <path d="M9 14 L14 12 L19 15 L15 19 L18 24 M13 18 L9 24" fill="none" stroke="#FFF8EB" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M9 14 L14 12 L19 15 L15 19 L18 24 M13 18 L9 24" fill="none" stroke="#241913" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0">
-                    <span className="block font-display font-bold text-sm leading-tight truncate">{t.roleEnjehana}</span>
-                    <span className={`hidden sm:block text-[10.5px] leading-tight truncate ${config.role === 'enjehana' ? 'text-[#E3F2FD]' : 'text-[#5C4433]'}`}>{t.roleEnjehanaSub}</span>
+              {/* Role Choice: Enjehana / Boka (or Local 2P assignment badge) */}
+              {config.playMode === 'local' ? (
+                <div className="min-h-[44px] sm:min-h-[50px] px-2.5 py-1.5 rounded-xl bg-[#F5E7CF] border-[2.5px] border-[#241913] flex items-center justify-around gap-2">
+                  <span className="font-display font-extrabold text-xs sm:text-sm text-[#2B6EA6] whitespace-nowrap">
+                    P1: {t.roleEnjehana}
                   </span>
-                </button>
+                  <span className="text-xs font-extrabold text-[#6B4E3B]">VS</span>
+                  <span className="font-display font-extrabold text-xs sm:text-sm text-[#D93829] whitespace-nowrap">
+                    P2: {t.roleBoka}
+                  </span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-role="enjehana"
+                    onClick={() => setRole('enjehana')}
+                    aria-pressed={config.role === 'enjehana'}
+                    className={`min-h-[44px] sm:min-h-[50px] px-2.5 py-1.5 rounded-xl border-[2.5px] border-[#241913] text-left cursor-pointer flex items-center gap-2 transition-colors ${
+                      config.role === 'enjehana'
+                        ? 'bg-[#2B6EA6] text-[#FFF8EB] shadow-[0_3px_0_#241913]'
+                        : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#EED9B5]'
+                    }`}
+                  >
+                    <svg viewBox="0 0 28 28" className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" aria-hidden="true">
+                      <circle cx="15" cy="7" r="3.6" fill="#FFE26A" stroke="#241913" strokeWidth="1.6" />
+                      <path d="M9 14 L14 12 L19 15 L15 19 L18 24 M13 18 L9 24" fill="none" stroke="#FFF8EB" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M9 14 L14 12 L19 15 L15 19 L18 24 M13 18 L9 24" fill="none" stroke="#241913" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="min-w-0">
+                      <span className="block font-display font-bold text-sm leading-tight truncate">{t.roleEnjehana}</span>
+                      <span className={`hidden sm:block text-[10.5px] leading-tight truncate ${config.role === 'enjehana' ? 'text-[#E3F2FD]' : 'text-[#5C4433]'}`}>{t.roleEnjehanaSub}</span>
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  data-role="boka"
-                  onClick={() => setRole('boka')}
-                  aria-pressed={config.role === 'boka'}
-                  className={`min-h-[46px] sm:min-h-[50px] px-2.5 py-1.5 rounded-xl border-[2.5px] border-[#241913] text-left cursor-pointer flex items-center gap-2 transition-colors ${
-                    config.role === 'boka'
-                      ? 'bg-[#D93829] text-[#FFF8EB] shadow-[0_3px_0_#241913]'
-                      : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#EED9B5]'
-                  }`}
-                >
-                  <svg viewBox="0 0 28 28" className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" aria-hidden="true">
-                    <path d="M5 19 L4 10 L10 14 L14 6 L18 14 L24 10 L23 19 Z" fill="#F2C12E" stroke="#241913" strokeWidth="1.7" strokeLinejoin="round" />
-                    <circle cx="14" cy="19" r="3.2" fill="#FFF8EB" stroke="#241913" strokeWidth="1.4" />
-                  </svg>
-                  <span className="min-w-0">
-                    <span className="block font-display font-bold text-sm leading-tight truncate">{t.roleBoka}</span>
-                    <span className={`hidden sm:block text-[10.5px] leading-tight truncate ${config.role === 'boka' ? 'text-[#FFE7E2]' : 'text-[#5C4433]'}`}>{t.roleBokaSub}</span>
-                  </span>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    data-role="boka"
+                    onClick={() => setRole('boka')}
+                    aria-pressed={config.role === 'boka'}
+                    className={`min-h-[44px] sm:min-h-[50px] px-2.5 py-1.5 rounded-xl border-[2.5px] border-[#241913] text-left cursor-pointer flex items-center gap-2 transition-colors ${
+                      config.role === 'boka'
+                        ? 'bg-[#D93829] text-[#FFF8EB] shadow-[0_3px_0_#241913]'
+                        : 'bg-[#F5E7CF] text-[#241913] hover:bg-[#EED9B5]'
+                    }`}
+                  >
+                    <svg viewBox="0 0 28 28" className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" aria-hidden="true">
+                      <path d="M5 19 L4 10 L10 14 L14 6 L18 14 L24 10 L23 19 Z" fill="#F2C12E" stroke="#241913" strokeWidth="1.7" strokeLinejoin="round" />
+                      <circle cx="14" cy="19" r="3.2" fill="#FFF8EB" stroke="#241913" strokeWidth="1.4" />
+                    </svg>
+                    <span className="min-w-0">
+                      <span className="block font-display font-bold text-sm leading-tight truncate">{t.roleBoka}</span>
+                      <span className={`hidden sm:block text-[10.5px] leading-tight truncate ${config.role === 'boka' ? 'text-[#FFE7E2]' : 'text-[#5C4433]'}`}>{t.roleBokaSub}</span>
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Settings row: Cases + Team size + Difficulty */}
@@ -298,21 +364,25 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </div>
             </div>
 
-            {/* Action buttons: Start & Rules */}
+            {/* Action buttons: Start (or Room Lobby for Online) & Rules */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 data-start="true"
                 onClick={onStart}
-                className="flex-1 min-h-[44px] sm:min-h-[46px] px-5 rounded-xl bg-[#F2C12E] hover:bg-[#F7CF4F] text-[#241913] border-[3px] border-[#241913] shadow-[0_4px_0_#241913] active:translate-y-[2px] font-display font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                className="flex-1 min-h-[42px] sm:min-h-[46px] px-5 rounded-xl bg-[#F2C12E] hover:bg-[#F7CF4F] text-[#241913] border-[3px] border-[#241913] shadow-[0_4px_0_#241913] active:translate-y-[2px] font-display font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <Play className="w-5 h-5 fill-[#241913]" />
-                <span>{t.startBtn}</span>
+                {config.playMode === 'online' ? (
+                  <Wifi className="w-5 h-5" />
+                ) : (
+                  <Play className="w-5 h-5 fill-[#241913]" />
+                )}
+                <span>{config.playMode === 'online' ? t.openLobbyBtn : t.startBtn}</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenRules}
-                className="min-h-[44px] sm:min-h-[46px] px-4 rounded-xl bg-[#FFF8EB] hover:bg-[#F5E7CF] text-[#241913] border-[3px] border-[#241913] shadow-[0_4px_0_#241913] active:translate-y-[2px] font-display font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] sm:min-h-[46px] px-4 rounded-xl bg-[#FFF8EB] hover:bg-[#F5E7CF] text-[#241913] border-[3px] border-[#241913] shadow-[0_4px_0_#241913] active:translate-y-[2px] font-display font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>{t.rulesBtn}</span>
@@ -322,7 +392,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         <p className="text-[11px] sm:text-xs font-medium text-[#FFF8EB] hud-stroke-sm text-center whitespace-nowrap truncate max-w-full">
-          {config.role === 'boka' ? t.controlHintBoka : t.controlHintEnjehana}
+          {config.playMode === 'local'
+            ? t.localControlsHint
+            : config.playMode === 'online'
+              ? t.onlineMaxHint
+              : config.role === 'boka'
+                ? t.controlHintBoka
+                : t.controlHintEnjehana}
         </p>
       </div>
     </div>

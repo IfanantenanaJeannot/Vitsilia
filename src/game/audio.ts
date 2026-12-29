@@ -1,13 +1,19 @@
+import { MalagasyMusicEngine, MusicMood } from './music';
+
 /**
- * Procedural Web Audio synthesizer inspired by Malagasy valiha / marimba chimes.
+ * Procedural Web Audio synthesizer inspired by Malagasy valiha / marimba chimes
+ * with an integrated offline Malagasy background music loop (valiha + saxophone + kayamba).
  * Works completely offline with zero external audio files.
  */
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted: boolean = false;
+  private music: MalagasyMusicEngine;
 
-  constructor(initialMuted = false) {
+  constructor(initialMuted = false, initialMusicEnabled = true) {
     this.muted = initialMuted;
+    this.music = new MalagasyMusicEngine(initialMusicEnabled);
+    this.music.setMuted(initialMuted);
   }
 
   public isMuted(): boolean {
@@ -16,11 +22,41 @@ export class SoundEngine {
 
   public setMuted(m: boolean): void {
     this.muted = m;
+    this.music.setMuted(m);
   }
 
   public toggleMute(): boolean {
     this.muted = !this.muted;
+    this.music.setMuted(this.muted);
+    if (!this.muted) {
+      this.unlock();
+    }
     return this.muted;
+  }
+
+  public isMusicEnabled(): boolean {
+    return this.music.isEnabled();
+  }
+
+  public setMusicEnabled(enabled: boolean): void {
+    this.music.setEnabled(enabled);
+    if (enabled && !this.muted) {
+      this.unlock();
+    }
+  }
+
+  public toggleMusic(): boolean {
+    const next = !this.music.isEnabled();
+    this.setMusicEnabled(next);
+    return next;
+  }
+
+  public setMusicMood(mood: MusicMood): void {
+    this.music.setMood(mood);
+  }
+
+  public stopMusic(): void {
+    this.music.stop();
   }
 
   public unlock(): void {
@@ -30,8 +66,15 @@ export class SoundEngine {
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
     }
+    const attach = () => {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.music.attachAndStart(this.ctx);
+      }
+    };
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      this.ctx.resume().then(attach).catch(() => {});
+    } else {
+      attach();
     }
   }
 

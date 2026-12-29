@@ -18,6 +18,11 @@ export interface Translations {
   diffMora: string;
   diffAntonony: string;
   diffSarotra: string;
+  modeSolo: string;
+  modeLocal: string;
+  modeOnline: string;
+  localControlsHint: string;
+  openLobbyBtn: string;
   casesLabel: string;
   teamLabel: string;
   startBtn: string;
@@ -47,6 +52,8 @@ export interface Translations {
   // Utility
   muteAria: string;
   unmuteAria: string;
+  musicOnAria: string;
+  musicOffAria: string;
   pauseAria: string;
   restartAria: string;
   rulesAria: string;
@@ -74,6 +81,32 @@ export interface Translations {
   rulesScoreTitle: string;
   rulesScoreBody: string;
   rulesRespectNote: string;
+  // Online multiplayer lobby
+  onlineTitle: string;
+  onlineNameLabel: string;
+  onlineNamePlaceholder: string;
+  onlineCreateBtn: string;
+  onlineJoinBtn: string;
+  onlineCodePlaceholder: string;
+  onlineOr: string;
+  onlineRoomCode: string;
+  onlineCopyCode: string;
+  onlineCopyLink: string;
+  onlineCopied: string;
+  onlinePlayersCount: string;
+  onlineWaitingHost: string;
+  onlineLeaveBtn: string;
+  onlineHostBadge: string;
+  onlineLobbyBtn: string;
+  onlineMaxHint: string;
+  onlineErrNotFound: string;
+  onlineErrFull: string;
+  onlineErrInvalidCode: string;
+  onlineErrInGame: string;
+  onlineErrGeneric: string;
+  onlineConnecting: string;
+  localWinEnjehana: string;
+  localWinBoka: string;
 }
 
 const MG: Translations = {
@@ -93,6 +126,11 @@ const MG: Translations = {
   diffMora: 'Mora',
   diffAntonony: 'Antonony',
   diffSarotra: 'Sarotra',
+  modeSolo: 'Irery',
+  modeLocal: 'Miaraka eo',
+  modeOnline: 'An-tserasera',
+  localControlsHint: 'P1 Enjehana: WASD + Space · P2 Boka: Zana-tsipìka + Enter',
+  openLobbyBtn: 'Efitrano',
   casesLabel: 'Efajoro',
   teamLabel: 'Isan’ny ekipa',
   startBtn: 'Manomboka',
@@ -118,6 +156,8 @@ const MG: Translations = {
   eventBokaCatch: 'Azonao! +50 isa!',
   muteAria: 'Hampangina feo',
   unmuteAria: 'Hamelona feo',
+  musicOnAria: 'Hamelona mozika valiha sy saxophone',
+  musicOffAria: 'Hanajanona mozika valiha sy saxophone',
   pauseAria: 'Mijanona kely',
   restartAria: 'Haverina',
   rulesAria: 'Hanokatra fitsipika',
@@ -148,6 +188,31 @@ const MG: Translations = {
     'Enjehana: +10 isaky ny efajoro tafita, +50 raha tafita hatramin’ny FAHATONGAVANA. Boka: +50 isaky ny Enjehana voasambotra, miampy bonus fotoana raha voasakana avokoa.',
   rulesRespectNote:
     'Fanamarihana: eto amin’ity lalao ity, ny « Boka » dia anjara asan’ny mpanenjika eo amin’ny tsipika fotsiny, fa tsy fanaratsiana.',
+  onlineTitle: 'Lalao an-tserasera',
+  onlineNameLabel: 'Anaranao',
+  onlineNamePlaceholder: 'Ohatra: Lova',
+  onlineCreateBtn: 'Hamorona efitrano',
+  onlineJoinBtn: 'Hiditra',
+  onlineCodePlaceholder: 'Kaody 5',
+  onlineOr: 'na',
+  onlineRoomCode: 'Kaodin’ny efitrano',
+  onlineCopyCode: 'Mandika kaody',
+  onlineCopyLink: 'Mandika rohy',
+  onlineCopied: 'Voakaopy!',
+  onlinePlayersCount: 'Mpilalao',
+  onlineWaitingHost: 'Miandry ny mpampiantrano hanomboka...',
+  onlineLeaveBtn: 'Hiala',
+  onlineHostBadge: 'Hôte',
+  onlineLobbyBtn: 'Hiverina efitrano',
+  onlineMaxHint: 'Mpilalao 6 farafahabetsany isaky ny efitrano.',
+  onlineErrNotFound: 'Tsy hita io efitrano io.',
+  onlineErrFull: 'Feno ny efitrano (6 farafahabetsany).',
+  onlineErrInvalidCode: 'Kaody tsy mety (litera/isa 5).',
+  onlineErrInGame: 'Efa manomboka ny lalao.',
+  onlineErrGeneric: 'Nisy olana fifandraisana.',
+  onlineConnecting: 'Mifandray...',
+  localWinEnjehana: 'Nandresy ny Enjehana (P1)!',
+  localWinBoka: 'Nandresy ny Boka (P2)!',
 };
 
 const FR: Translations = {
@@ -167,6 +232,11 @@ const FR: Translations = {
   diffMora: 'Facile',
   diffAntonony: 'Moyen',
   diffSarotra: 'Difficile',
+  modeSolo: 'Solo',
+  modeLocal: '2J Local',
+  modeOnline: 'En ligne',
+  localControlsHint: 'J1 Enjehana : WASD + Espace · J2 Boka : Flèches + Entrée',
+  openLobbyBtn: 'Salon',
   casesLabel: 'Cases',
   teamLabel: 'Joueurs / équipe',
   startBtn: 'Commencer',
@@ -192,6 +262,8 @@ const FR: Translations = {
   eventBokaCatch: 'Capturé ! +50 pts !',
   muteAria: 'Couper le son',
   unmuteAria: 'Activer le son',
+  musicOnAria: 'Activer la musique valiha et saxophone',
+  musicOffAria: 'Couper la musique valiha et saxophone',
   pauseAria: 'Pause',
   restartAria: 'Recommencer',
   rulesAria: 'Ouvrir les règles',
@@ -222,6 +294,31 @@ const FR: Translations = {
     'Enjehana : +10 par case franchie, +50 à l’arrivée. Boka : +50 par capture, plus un bonus de temps si aucun Enjehana ne franchit la ligne d’arrivée.',
   rulesRespectNote:
     'Note : dans ce jeu, « Boka » désigne uniquement le rôle ludique du défenseur qui garde les lignes.',
+  onlineTitle: 'Multijoueur en ligne',
+  onlineNameLabel: 'Votre pseudo',
+  onlineNamePlaceholder: 'Ex : Lova',
+  onlineCreateBtn: 'Créer une salle',
+  onlineJoinBtn: 'Rejoindre',
+  onlineCodePlaceholder: 'Code 5',
+  onlineOr: 'ou',
+  onlineRoomCode: 'Code de la salle',
+  onlineCopyCode: 'Copier le code',
+  onlineCopyLink: 'Copier le lien',
+  onlineCopied: 'Copié !',
+  onlinePlayersCount: 'Joueurs',
+  onlineWaitingHost: 'En attente de l’hôte pour lancer...',
+  onlineLeaveBtn: 'Quitter',
+  onlineHostBadge: 'Hôte',
+  onlineLobbyBtn: 'Retour salon',
+  onlineMaxHint: 'Maximum 6 joueurs par salle.',
+  onlineErrNotFound: 'Salle introuvable.',
+  onlineErrFull: 'Salle pleine (6 joueurs max).',
+  onlineErrInvalidCode: 'Code invalide (5 caractères).',
+  onlineErrInGame: 'Une partie est déjà en cours.',
+  onlineErrGeneric: 'Erreur de connexion au serveur.',
+  onlineConnecting: 'Connexion...',
+  localWinEnjehana: 'Victoire des Enjehana (J1) !',
+  localWinBoka: 'Victoire des Boka (J2) !',
 };
 
 export function getText(lang: Language): Translations {

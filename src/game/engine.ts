@@ -7,9 +7,11 @@ import {
   GameOutcome,
   GameSnapshot,
   Language,
+  PlayerRole,
   RunnerEntity,
   ScreenState,
 } from './types';
+import type { OnlineGameFrame, ServerWsMessage } from './multiplayer';
 import {
   assignForwardDefenseTargets,
   checkBokaCapture,
@@ -109,6 +111,18 @@ export class VitsiliaEngine {
 
   private keys = new Set<string>();
   private touchVec = { x: 0, y: 0 };
+  private touchVecP2 = { x: 0, y: 0 };
+  private scoreBoka = 0;
+  private winnerSide: PlayerRole | null = null;
+
+  // Online multiplayer mode state
+  private onlineActive = false;
+  private onlineRoomCode: string | null = null;
+  private onlineClientId: string | null = null;
+  private onlinePlayerCount = 0;
+  private onOnlineInput: ((dx: number, dy: number) => void) | null = null;
+  private onOnlineDash: (() => void) | null = null;
+
   private shakeTrauma = 0;
   private width = 1040;
   private height = 580;
@@ -168,6 +182,7 @@ export class VitsiliaEngine {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('resize', this.handleResize);
     this.resizeObserver?.disconnect();
+    this.sound.stopMusic();
   }
 
   private handleResize = (): void => {
@@ -181,6 +196,16 @@ export class VitsiliaEngine {
     this.canvas.height = Math.round(this.height * this.dpr);
     this.canvas.style.width = `${this.width}px`;
     this.canvas.style.height = `${this.height}px`;
+
+    if (this.onlineActive) {
+      // Online matches always share canonical horizontal court coordinates across desktop & mobile
+      if (this.orientation !== 'horizontal') {
+        this.orientation = 'horizontal';
+        this.layout = computeCourtLayout(this.config.cases, 'horizontal');
+        this.critters = createCritters(this.config.terrain, 'horizontal');
+      }
+      return;
+    }
 
     const nextOrient = this.width / this.height < 0.85 ? 'vertical' : 'horizontal';
     if (nextOrient !== this.orientation || this.runners.length === 0) {
@@ -202,15 +227,18 @@ export class VitsiliaEngine {
     }
     if (this.screen === 'playing') {
       if (code === 'Escape' || code === 'KeyP') {
-        this.pauseGame();
+        if (!this.onlineActive) this.pauseGame();
         return;
       }
-      if (code === 'KeyR') {
+      if (code === 'KeyR' && !this.onlineActive) {
         this.startNewGame();
         return;
       }
       if (code === 'Space') {
         this.triggerDash();
+      }
+      if (this.config.playMode === 'local' && !this.onlineActive && (code === 'Enter' || code === 'ShiftRight')) {
+        this.triggerDashP2();
       }
     } else if (this.screen === 'paused' && (code === 'Escape' || code === 'KeyP')) {
       this.resumeGame();
@@ -234,8 +262,39 @@ export class VitsiliaEngine {
     }
   }
 
+  public setTouchInputP2(dx: number, dy: number): void {
+    const mag = Math.hypot(dx, dy);
+    if (mag > 1) {
+      this.touchVecP2.x = dx / mag;
+      this.touchVecP2.y = dy / mag;
+    } else {
+      this.touchVecP2.x = dx;
+      this.touchVecP2.y = dy;
+    }
+  }
+
+  public setOnlineHooks(onInput: (dx: number, dy: number) => void, onDash: () => void): void {
+    this.onOnlineInput = onInput;
+    this.onOnlineDash = onDash;
+  }
+
   public triggerDash(): void {
     if (this.screen !== 'playing') return;
+    if (this.onlineActive) {
+      this.sound.unlock();
+      this.onOnlineDash?.();
+      return;
+    }
+    if (this.config.playMode === 'local') {
+      const p1 = this.runners.find((r) => r.isPlayer);
+      if (!p1 || p1.caught || p1.safe || p1.dashCooldown > 0) return;
+      p1.dashTimer = RUNNER_DASH_DURATION;
+      p1.dashCooldown = RUNNER_DASH_COOLDOWN;
+      this.sound.unlock();
+      this.sound.playDash();
+      this.spawnParticles(p1.x, p1.y + 8, 8, '#FFF0C2', 75);
+      return;
+    }
     if (this.config.role === 'boka') {
       const playerBoka = this.bokas.find((b) => b.isPlayer);
       if (!playerBoka || playerBoka.dashCooldown > 0) return;
@@ -255,10 +314,140 @@ export class VitsiliaEngine {
     this.spawnParticles(player.x, player.y + 8, 8, '#FFF0C2', 75);
   }
 
+  public triggerDashP2(): void {
+    if (this.screen !== 'playing' || this.onlineActive || this.config.playMode !== 'local') return;
+    const p2 = this.bokas.find((b) => b.isPlayer);
+    if (!p2 || p2.dashCooldown > 0) return;
+    p2.dashTimer = RUNNER_DASH_DURATION;
+    p2.dashCooldown = RUNNER_DASH_COOLDOWN;
+    this.sound.unlock();
+    this.sound.playDash();
+    this.spawnParticles(p2.x, p2.y + 8, 8, '#FFE26A', 75);
+  }
+
+  public startOnlineMatch(
+    roomCode: string,
+    myClientId: string,
+    frame: OnlineGameFrame,
+    playerCount: number
+  ): void {
+    this.sound.unlock();
+    this.sound.playClick();
+    this.onlineActive = true;
+    this.onlineRoomCode = roomCode;
+    this.onlineClientId = myClientId;
+    this.onlinePlayerCount = playerCount;
+    this.orientation = 'horizontal';
+    this.config = {
+      ...this.config,
+      playMode: 'online',
+      terrain: frame.terrain,
+      difficulty: frame.difficulty,
+      cases: frame.cases,
+    };
+    this.layout = computeCourtLayout(frame.cases, 'horizontal');
+    this.critters = createCritters(frame.terrain, 'horizontal');
+    this.floatingTexts = [];
+    for (const p of this.particles) p.active = false;
+    this.keys.clear();
+    this.touchVec = { x: 0, y: 0 };
+    this.outcome = null;
+    this.winnerSide = null;
+    this.endAnimTimer = 0;
+    this.endWaveTimer = 0;
+    this.screen = 'playing';
+    this.sound.setMusicMood('playing');
+    document.body.dataset.state = 'playing';
+    this.applyOnlineFrame(frame, playerCount);
+  }
+
+  public applyOnlineFrame(frame: OnlineGameFrame, playerCount?: number): void {
+    if (!this.onlineActive) return;
+    if (playerCount !== undefined) this.onlinePlayerCount = playerCount;
+
+    const myId = this.onlineClientId;
+    const amBoka = frame.bokas.some((b) => b.ownerId === myId);
+    this.config.role = amBoka ? 'boka' : 'enjehana';
+
+    this.runners = frame.runners.map((r) => ({
+      ...r,
+      isPlayer: r.ownerId === myId,
+      name: r.ownerId === myId ? 'IANAO' : r.name,
+    }));
+    this.bokas = frame.bokas.map((b) => ({
+      ...b,
+      isPlayer: b.ownerId === myId,
+      name: b.ownerId === myId ? 'IANAO' : b.name,
+    }));
+    this.timeLeft = frame.timeLeft;
+    this.score = amBoka ? frame.scoreBoka : frame.scoreEnjehana;
+    this.scoreBoka = frame.scoreBoka;
+
+    const t = getText(this.lang);
+    if (frame.eventBanner?.key === 'safe') this.eventBanner = t.eventSafe;
+    else if (frame.eventBanner?.key === 'captured') this.eventBanner = t.eventCaptured;
+    else if (frame.eventBanner?.key === 'boka_win') this.eventBanner = t.bokaWinTitle;
+    else if (frame.eventBanner?.key === 'enjehana_win') this.eventBanner = t.winTitle;
+    else this.eventBanner = null;
+
+    if (frame.status === 'gameover' && this.screen !== 'gameover') {
+      this.winnerSide = frame.winnerSide;
+      const won =
+        (amBoka && frame.winnerSide === 'boka') || (!amBoka && frame.winnerSide === 'enjehana');
+      this.outcome = won ? 'win' : amBoka ? 'escaped' : 'caught';
+      this.endAnimTimer = 0;
+      this.endWaveTimer = 0;
+      const cx = this.layout.courtX + this.layout.courtW * 0.5;
+      const cy = this.layout.courtY + this.layout.courtH * 0.45;
+      if (won) {
+        this.sound.playVictory();
+        this.spawnConfettiBurst(cx, cy, 42);
+      } else {
+        this.sound.playDefeat();
+        this.spawnParticles(cx, cy, 24, '#D93829', 145);
+      }
+      this.screen = 'gameover';
+      this.sound.setMusicMood('gameover');
+      document.body.dataset.state = 'gameover';
+    }
+
+    this.pushSnapshot();
+  }
+
+  public applyOnlineEvent(evt: Extract<ServerWsMessage, { type: 'game_event' }>): void {
+    if (!this.onlineActive) return;
+    if (evt.kind === 'capture' && evt.x !== undefined && evt.y !== undefined) {
+      this.sound.playCapture();
+      this.shakeTrauma = 0.45;
+      this.spawnParticles(evt.x, evt.y, 20, '#D93829', 135);
+      this.spawnParticles(evt.x, evt.y, 10, '#F2C12E', 90);
+    } else if (evt.kind === 'safe' && evt.x !== undefined && evt.y !== undefined) {
+      this.sound.playSafeEscape();
+      this.spawnParticles(evt.x, evt.y, 18, '#F2C12E', 110);
+    } else if (evt.kind === 'dash' && evt.x !== undefined && evt.y !== undefined) {
+      this.sound.playDash();
+      this.spawnParticles(evt.x, evt.y + 8, 8, '#FFE26A', 75);
+    }
+  }
+
+  public leaveOnlineMatch(): void {
+    this.onlineActive = false;
+    this.onlineRoomCode = null;
+    this.onlineClientId = null;
+    this.onlinePlayerCount = 0;
+    const nextOrient = this.width / this.height < 0.85 ? 'vertical' : 'horizontal';
+    this.orientation = nextOrient;
+    this.layout = computeCourtLayout(this.config.cases, nextOrient);
+    this.critters = createCritters(this.config.terrain, nextOrient);
+    this.returnToTitle();
+  }
+
   public updateConfig(next: GameConfig): void {
+    if (this.onlineActive) return;
     const changed =
       next.terrain !== this.config.terrain ||
       next.role !== this.config.role ||
+      next.playMode !== this.config.playMode ||
       next.difficulty !== this.config.difficulty ||
       next.cases !== this.config.cases ||
       next.teamSize !== this.config.teamSize;
@@ -279,10 +468,13 @@ export class VitsiliaEngine {
   }
 
   public startNewGame(): void {
+    if (this.onlineActive) return;
     this.sound.unlock();
     this.sound.playClick();
     this.score = 0;
+    this.scoreBoka = 0;
     this.outcome = null;
+    this.winnerSide = null;
     this.endAnimTimer = 0;
     this.endWaveTimer = 0;
     this.timeLeft = getDifficultyParams(this.config.difficulty).roundDuration;
@@ -291,17 +483,21 @@ export class VitsiliaEngine {
     this.resetEntities();
     this.keys.clear();
     this.touchVec = { x: 0, y: 0 };
+    this.touchVecP2 = { x: 0, y: 0 };
     this.screen = 'playing';
+    this.sound.setMusicMood('playing');
     document.body.dataset.state = 'playing';
     this.pushSnapshot();
   }
 
   public pauseGame(): void {
-    if (this.screen !== 'playing') return;
+    if (this.screen !== 'playing' || this.onlineActive) return;
     this.screen = 'paused';
+    this.sound.setMusicMood('paused');
     document.body.dataset.state = 'paused';
     this.keys.clear();
     this.touchVec = { x: 0, y: 0 };
+    this.touchVecP2 = { x: 0, y: 0 };
     this.pushSnapshot();
   }
 
@@ -309,16 +505,24 @@ export class VitsiliaEngine {
     if (this.screen !== 'paused') return;
     this.sound.playClick();
     this.screen = 'playing';
+    this.sound.setMusicMood('playing');
     document.body.dataset.state = 'playing';
     this.pushSnapshot();
   }
 
   public returnToTitle(): void {
     this.sound.playClick();
+    this.onlineActive = false;
+    this.onlineRoomCode = null;
+    this.onlineClientId = null;
+    this.onlinePlayerCount = 0;
     this.keys.clear();
     this.touchVec = { x: 0, y: 0 };
+    this.touchVecP2 = { x: 0, y: 0 };
     this.screen = 'title';
+    this.sound.setMusicMood('title');
     this.outcome = null;
+    this.winnerSide = null;
     this.endAnimTimer = 0;
     this.endWaveTimer = 0;
     document.body.dataset.state = 'title';
@@ -327,9 +531,23 @@ export class VitsiliaEngine {
   }
 
   private resetEntities(): void {
-    const spawned = spawnCourtEntities(this.layout, this.config.role, this.config.teamSize);
+    const spawned = spawnCourtEntities(
+      this.layout,
+      this.config.playMode === 'local' ? 'enjehana' : this.config.role,
+      this.config.teamSize
+    );
     this.runners = spawned.runners;
     this.bokas = spawned.bokas;
+    if (this.config.playMode === 'local') {
+      if (this.runners[0]) {
+        this.runners[0].isPlayer = true;
+        this.runners[0].name = 'P1';
+      }
+      if (this.bokas[0]) {
+        this.bokas[0].isPlayer = true;
+        this.bokas[0].name = 'P2';
+      }
+    }
     this.floatingTexts = [];
     this.eventBanner = null;
     this.eventBannerTimer = 0;
@@ -373,6 +591,7 @@ export class VitsiliaEngine {
       }
     }
     this.screen = 'gameover';
+    this.sound.setMusicMood('gameover');
     document.body.dataset.state = 'gameover';
     this.pushSnapshot();
   }
@@ -496,34 +715,86 @@ export class VitsiliaEngine {
 
     if (this.screen !== 'playing') return;
 
+    if (this.onlineActive) {
+      // Send local player's raw input vector to the authoritative room server
+      let ix = this.touchVec.x;
+      let iy = this.touchVec.y;
+      if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) ix -= 1;
+      if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) ix += 1;
+      if (this.keys.has('ArrowUp') || this.keys.has('KeyW')) iy -= 1;
+      if (this.keys.has('ArrowDown') || this.keys.has('KeyS')) iy += 1;
+      const imag = Math.hypot(ix, iy);
+      if (imag > 1) {
+        ix /= imag;
+        iy /= imag;
+      }
+      this.onOnlineInput?.(ix, iy);
+
+      // Update cosmetic local particles/shake while server streams exact positions
+      for (const p of this.particles) {
+        if (!p.active) continue;
+        p.life -= dt;
+        if (p.life <= 0) {
+          p.active = false;
+          continue;
+        }
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+      this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 2.5);
+      return;
+    }
+
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
       return;
     }
 
+    const isLocal2P = this.config.playMode === 'local';
+
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft <= 0) {
-      if (this.config.role === 'boka') {
-        const safeCount = this.runners.filter((r) => r.safe).length;
+      const safeCount = this.runners.filter((r) => r.safe).length;
+      if (isLocal2P) {
+        this.winnerSide = safeCount > 0 ? 'enjehana' : 'boka';
+        this.finishGame('win');
+      } else if (this.config.role === 'boka') {
+        this.winnerSide = safeCount === 0 ? 'boka' : 'enjehana';
         this.finishGame(safeCount === 0 ? 'win' : 'escaped');
       } else {
-        const safeCount = this.runners.filter((r) => r.safe).length;
+        this.winnerSide = safeCount > 0 ? 'enjehana' : 'boka';
         this.finishGame(safeCount > 0 ? 'win' : 'timeout');
       }
       return;
     }
 
-    // Player input vector
+    // Player 1 input vector (in Local 2P: WASD only; in Solo: WASD + Arrows)
     let ix = this.touchVec.x;
     let iy = this.touchVec.y;
-    if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) ix -= 1;
-    if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) ix += 1;
-    if (this.keys.has('ArrowUp') || this.keys.has('KeyW')) iy -= 1;
-    if (this.keys.has('ArrowDown') || this.keys.has('KeyS')) iy += 1;
+    if (this.keys.has('KeyA') || (!isLocal2P && this.keys.has('ArrowLeft'))) ix -= 1;
+    if (this.keys.has('KeyD') || (!isLocal2P && this.keys.has('ArrowRight'))) ix += 1;
+    if (this.keys.has('KeyW') || (!isLocal2P && this.keys.has('ArrowUp'))) iy -= 1;
+    if (this.keys.has('KeyS') || (!isLocal2P && this.keys.has('ArrowDown'))) iy += 1;
     const imag = Math.hypot(ix, iy);
     if (imag > 1) {
       ix /= imag;
       iy /= imag;
+    }
+
+    // Player 2 input vector (Local 2P Boka: Arrow keys + right touch pad)
+    let ix2 = this.touchVecP2.x;
+    let iy2 = this.touchVecP2.y;
+    if (isLocal2P) {
+      if (this.keys.has('ArrowLeft')) ix2 -= 1;
+      if (this.keys.has('ArrowRight')) ix2 += 1;
+      if (this.keys.has('ArrowUp')) iy2 -= 1;
+      if (this.keys.has('ArrowDown')) iy2 += 1;
+      const mag2 = Math.hypot(ix2, iy2);
+      if (mag2 > 1) {
+        ix2 /= mag2;
+        iy2 /= mag2;
+      }
     }
 
     const t = getText(this.lang);
@@ -533,7 +804,7 @@ export class VitsiliaEngine {
     const finishPts = Math.round(SCORE_FINISH * diffParams.scoreMult);
     const catchPts = Math.round(SCORE_BOKA_CATCH * diffParams.scoreMult);
 
-    // Update runners (Player when role==='enjehana', AI otherwise)
+    // Update runners
     for (const r of this.runners) {
       if (r.caught || r.safe) {
         r.vx = 0;
@@ -558,21 +829,19 @@ export class VitsiliaEngine {
       clampRunnerToCourt(r, this.layout);
       if (Math.hypot(r.vx, r.vy) > 10) r.animPhase += dt * (r.dashTimer > 0 ? 1.8 : 1);
 
-      // Case progress score (when playing as Enjehana)
       const curCase = getCaseIndex(r.x, r.y, this.layout);
       if (curCase > r.highestCase && curCase <= this.layout.cases) {
         r.highestCase = curCase;
-        if (this.config.role === 'enjehana') {
+        if (isLocal2P || this.config.role === 'enjehana') {
           this.score += casePts;
           this.sound.playCaseCross(curCase);
           this.addFloatingText(r.x, r.y - 28, `+${casePts}`, '#FFF8EB', 0.95);
         }
       }
 
-      // Finish zone!
       if (isInsideFinishZone(r.x, r.y, this.layout)) {
         r.safe = true;
-        if (this.config.role === 'enjehana') {
+        if (isLocal2P || this.config.role === 'enjehana') {
           this.score += finishPts;
           this.sound.playSafeEscape();
           this.spawnParticles(r.x, r.y, 18, '#F2C12E', 110);
@@ -593,7 +862,7 @@ export class VitsiliaEngine {
       if (b.dashCooldown > 0) b.dashCooldown = Math.max(0, b.dashCooldown - dt);
 
       if (b.isPlayer) {
-        stepPlayerBokaOnLines(b, ix, iy, this.layout, dt);
+        stepPlayerBokaOnLines(b, isLocal2P ? ix2 : ix, isLocal2P ? iy2 : iy, this.layout, dt);
       } else {
         stepBokaOnLine(b, this.runners, this.bokas, this.layout, dt, this.config.difficulty);
       }
@@ -613,7 +882,11 @@ export class VitsiliaEngine {
           this.sound.playCapture();
           this.spawnParticles(r.x, r.y, 22, '#D93829', 140);
           this.spawnParticles(r.x, r.y, 10, '#F2C12E', 95);
-          if (this.config.role === 'boka') {
+          if (isLocal2P) {
+            this.scoreBoka += catchPts;
+            this.addFloatingText(r.x, r.y - 28, `+${catchPts}`, '#FFE26A', 1.25);
+            this.setBanner(t.eventCaptured, 1.5);
+          } else if (this.config.role === 'boka') {
             this.score += catchPts;
             this.addFloatingText(r.x, r.y - 28, `+${catchPts}`, '#FFE26A', 1.25);
             this.setBanner(t.eventBokaCatch, 1.4);
@@ -654,9 +927,14 @@ export class VitsiliaEngine {
     const alive = this.runners.filter((r) => !r.caught && !r.safe).length;
     const safe = this.runners.filter((r) => r.safe).length;
     if (alive === 0) {
-      if (this.config.role === 'boka') {
+      if (isLocal2P) {
+        this.winnerSide = safe > 0 ? 'enjehana' : 'boka';
+        this.finishGame('win');
+      } else if (this.config.role === 'boka') {
+        this.winnerSide = safe === 0 ? 'boka' : 'enjehana';
         this.finishGame(safe === 0 ? 'win' : 'escaped');
       } else {
+        this.winnerSide = safe > 0 ? 'enjehana' : 'boka';
         this.finishGame(safe > 0 ? 'win' : 'caught');
       }
       return;
@@ -724,23 +1002,30 @@ export class VitsiliaEngine {
   }
 
   private pushSnapshot(): void {
-    const playerDashCooldown =
-      this.config.role === 'boka'
+    const isLocal2P = this.config.playMode === 'local' && !this.onlineActive;
+    const playerDashCooldown = isLocal2P
+      ? this.runners.find((r) => r.isPlayer)?.dashCooldown ?? 0
+      : this.config.role === 'boka'
         ? this.bokas.find((b) => b.isPlayer)?.dashCooldown ?? 0
         : this.runners.find((r) => r.isPlayer)?.dashCooldown ?? 0;
     const dashReadyRatio = Math.max(0, Math.min(1, 1 - playerDashCooldown / RUNNER_DASH_COOLDOWN));
+
+    const p2Cooldown = isLocal2P ? this.bokas.find((b) => b.isPlayer)?.dashCooldown ?? 0 : 0;
+    const dashReadyRatioP2 = Math.max(0, Math.min(1, 1 - p2Cooldown / RUNNER_DASH_COOLDOWN));
 
     const playerRunner = this.runners.find((r) => r.isPlayer);
     const currentCase = playerRunner ? getCaseIndex(playerRunner.x, playerRunner.y, this.layout) : 0;
 
     this.onSnapshot({
       screen: this.screen,
+      playMode: this.onlineActive ? 'online' : this.config.playMode,
       role: this.config.role,
       terrain: this.config.terrain,
       difficulty: this.config.difficulty,
       cases: this.config.cases,
       teamSize: this.config.teamSize,
       score: this.score,
+      scoreBoka: this.scoreBoka,
       bestScore: this.bestScore,
       timeLeft: this.timeLeft,
       runnersSafe: this.runners.filter((r) => r.safe).length,
@@ -750,8 +1035,12 @@ export class VitsiliaEngine {
       totalBokas: this.bokas.length,
       currentCase: Math.min(this.config.cases, currentCase),
       dashReadyRatio,
+      dashReadyRatioP2,
       outcome: this.outcome,
+      winnerSide: this.winnerSide,
       eventBanner: this.eventBanner,
+      roomCode: this.onlineRoomCode,
+      onlinePlayerCount: this.onlinePlayerCount,
     });
   }
 }

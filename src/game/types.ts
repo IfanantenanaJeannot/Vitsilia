@@ -4,6 +4,8 @@ export type TerrainTheme = 'antsaha' | 'antanana';
 
 export type PlayerRole = 'enjehana' | 'boka';
 
+export type PlayMode = 'solo' | 'local' | 'online';
+
 export type Difficulty = 'mora' | 'antonony' | 'sarotra';
 
 export type CaseCount = 4 | 6;
@@ -19,6 +21,7 @@ export type GameOutcome = 'win' | 'caught' | 'timeout' | 'escaped';
 export interface GameConfig {
   terrain: TerrainTheme;
   role: PlayerRole;
+  playMode: PlayMode;
   difficulty: Difficulty;
   cases: CaseCount;
   teamSize: TeamSize;
@@ -53,6 +56,7 @@ export interface RunnerEntity {
   name: string;
   gender: GenderVariant;
   isPlayer: boolean;
+  ownerId?: string;
   x: number;
   y: number;
   vx: number;
@@ -74,6 +78,7 @@ export interface BokaEntity {
   name: string;
   gender: GenderVariant;
   isPlayer: boolean;
+  ownerId?: string;
   /** 'cross' = guards a divider line between cases; 'spine' = patrols forward/backward along the central line */
   axis: 'cross' | 'spine';
   /** Index into layout.lineCoords (1..cases dividers, clamped strictly ON the line!) */
@@ -122,12 +127,14 @@ export interface FloatingText {
 
 export interface GameSnapshot {
   screen: ScreenState;
+  playMode: PlayMode;
   role: PlayerRole;
   difficulty: Difficulty;
   terrain: TerrainTheme;
   cases: CaseCount;
   teamSize: TeamSize;
   score: number;
+  scoreBoka?: number;
   bestScore: number;
   timeLeft: number;
   runnersSafe: number;
@@ -137,6 +144,10 @@ export interface GameSnapshot {
   totalBokas: number;
   currentCase: number;
   dashReadyRatio: number;
+  dashReadyRatioP2?: number;
   outcome: GameOutcome | null;
+  winnerSide?: PlayerRole | null;
   eventBanner: string | null;
+  roomCode?: string | null;
+  onlinePlayerCount?: number;
 }

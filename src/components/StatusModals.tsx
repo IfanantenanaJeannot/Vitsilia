@@ -71,15 +71,19 @@ const CONFETTI_BURST: Array<{ tx: string; ty: string; rot: string; color: string
 export const GameOverModal: React.FC<GameOverModalProps> = ({ snapshot, lang, onPlayAgain, onMenu }) => {
   const t = getText(lang);
   const headline =
-    snapshot.role === 'boka'
-      ? snapshot.outcome === 'win'
-        ? t.bokaWinTitle
-        : t.bokaLoseTitle
-      : snapshot.outcome === 'win'
-        ? t.winTitle
-        : snapshot.outcome === 'caught'
-          ? t.caughtTitle
-          : t.timeoutTitle;
+    snapshot.playMode === 'local'
+      ? snapshot.winnerSide === 'boka'
+        ? t.localWinBoka
+        : t.localWinEnjehana
+      : snapshot.role === 'boka'
+        ? snapshot.outcome === 'win'
+          ? t.bokaWinTitle
+          : t.bokaLoseTitle
+        : snapshot.outcome === 'win'
+          ? t.winTitle
+          : snapshot.outcome === 'caught'
+            ? t.caughtTitle
+            : t.timeoutTitle;
 
   const isWin = snapshot.outcome === 'win';
   const isTimeout = snapshot.outcome === 'timeout';
@@ -210,7 +214,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({ snapshot, lang, on
               className="w-full sm:flex-1 min-w-0 min-h-[48px] px-3 rounded-xl bg-[#F2C12E] hover:bg-[#F7CF4F] text-[#241913] border-[3px] border-[#241913] shadow-[0_4px_0_#241913] active:translate-y-[2px] active:shadow-[0_2px_0_#241913] font-display font-extrabold text-[15px] sm:text-base flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-              <span className="truncate">{t.playAgainBtn}</span>
+              <span className="truncate">
+                {snapshot.playMode === 'online' ? t.onlineLobbyBtn : t.playAgainBtn}
+              </span>
             </button>
             <button
               type="button"
